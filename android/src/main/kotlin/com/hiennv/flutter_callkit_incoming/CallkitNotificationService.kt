@@ -211,6 +211,7 @@ class CallkitNotificationService : Service() {
     }
 
     private fun startForeground(notificationId: Int, notification: Notification, isVideo: Boolean) {
+        ensureCallkitChannels()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             var mask = ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -251,4 +252,32 @@ class CallkitNotificationService : Service() {
         super.onTaskRemoved(rootIntent)
         // Don't kill the FGS. The app might be closed by user but the call is still ongoing
     }
+
+
+    private fun ensureCallkitChannels() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val nm = getSystemService(NotificationManager::class.java) ?: return
+
+    if (nm.getNotificationChannel(CallkitNotificationManager.NOTIFICATION_CHANNEL_ID_INCOMING) == null) {
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CallkitNotificationManager.NOTIFICATION_CHANNEL_ID_INCOMING,
+                "Incoming Call",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(null, null)
+            }
+        )
+    }
+    if (nm.getNotificationChannel(CallkitNotificationManager.NOTIFICATION_CHANNEL_ID_ONGOING) == null) {
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CallkitNotificationManager.NOTIFICATION_CHANNEL_ID_ONGOING,
+                "Ongoing Call",
+                NotificationManager.IMPORTANCE_LOW
+            )
+        )
+    }
+}
 }
